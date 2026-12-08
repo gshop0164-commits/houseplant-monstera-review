@@ -25,7 +25,19 @@ def build_review() -> str:
     )
 
 
-def validate(line: str) -> None:
+def check_economy(line: str) -> None:
+    """Every word earns its place: no doubled spaces, no repeated word."""
+    if "  " in line:
+        raise ValueError("review has a doubled space")
+    words = [w.strip(".,:;'\"").lower() for w in line.split()]
+    seen = set()
+    for word in words:
+        if word in seen and word not in {"a", "the", "for", "me", "i"}:
+            raise ValueError(f"review repeats the word {word!r}")
+        seen.add(word)
+
+
+def validate(line: str) -> int:
     """The gate accepts UTF-8 text of 1 to 199 characters, not blank."""
     text = line.strip()
     if not text:
@@ -34,15 +46,18 @@ def validate(line: str) -> None:
         raise ValueError(f"review is {len(text)} chars, over {MAX_CHARS}")
     if text != line:
         raise ValueError("review has leading or trailing whitespace")
+    check_economy(text)
+    return len(text)
 
 
 def main() -> None:
     line = build_review()
-    validate(line)
+    chars = validate(line)
     out_dir = "/output"
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "entry.txt"), "w", encoding="utf-8") as f:
         f.write(line)
+    print(f"wrote {chars}-character review to /output/entry.txt")
 
 
 if __name__ == "__main__":
